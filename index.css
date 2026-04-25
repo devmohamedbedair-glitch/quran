@@ -1,0 +1,45 @@
+body {
+  font-family: 'Amiri Quran', serif;
+  background: #0f172a;
+  color: white;
+  text-align: center;
+}
+
+button {
+  margin: 5px;
+  padding: 10px;
+  border-radius: 8px;
+  border: none;
+  background: #22c55e;
+  color: white;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #16a34a;
+}
+
+div[id^="d"] {
+  display: none;
+  margin: 20px;
+  padding: 15px;
+  background: #1e293b;
+  border-radius: 10px;
+}
+
+.light {
+  background: #f8fafc;
+  color: black;
+}
+
+.light header {
+  background: #e2e8f0;
+}
+
+.light .surah {
+  background: #e2e8f0;
+}
+
+.light input {
+  background: #e2e8f0;
+}

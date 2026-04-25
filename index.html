@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>📖 صدقة جارية</title>
+
+    <link
+      href="https://fonts.googleapis.com/css2?family=Amiri+Quran&display=swap"
+      rel="stylesheet"
+    />
+
+    <style>
+      body {
+        margin: 0;
+        font-family: "Amiri Quran", serif;
+        background: #0f172a;
+        color: white;
+        transition: 0.3s;
+      }
+
+      /* Header */
+      header {
+        background: #020617;
+        padding: 15px;
+        text-align: center;
+        font-size: 22px;
+      }
+
+      /* Controls */
+      .top-controls {
+        display: flex;
+        justify-content: space-between;
+        padding: 10px;
+      }
+
+      button,
+      select {
+        padding: 8px;
+        border-radius: 8px;
+        border: none;
+        cursor: pointer;
+      }
+
+      /* Search */
+      .search {
+        text-align: center;
+      }
+
+      input {
+        width: 90%;
+        padding: 10px;
+        border-radius: 10px;
+        border: none;
+      }
+
+      /* Surah List */
+      .surah-list {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+        padding: 10px;
+      }
+
+      .surah {
+        background: #1e293b;
+        padding: 15px;
+        border-radius: 10px;
+        text-align: center;
+        cursor: pointer;
+      }
+
+      /* Viewer */
+      .viewer {
+        display: none;
+        padding: 15px;
+      }
+
+      .back {
+        color: #22c55e;
+        cursor: pointer;
+        margin-bottom: 10px;
+      }
+
+      /* Ayah */
+      .ayah {
+        padding: 12px;
+        margin: 8px 0;
+        border-radius: 10px;
+        background: #1e293b;
+        transition: 0.3s;
+      }
+
+      /* Highlight */
+      .active {
+        background: #22c55e !important;
+        color: black;
+      }
+
+      /* Audio */
+      audio {
+        width: 100%;
+        margin-top: 10px;
+      }
+
+      /* Light Mode */
+      .light {
+        background: #f8fafc;
+        color: black;
+      }
+
+      .light .surah,
+      .light .ayah,
+      .light input {
+        background: #e2e8f0;
+      }
+    </style>
+  </head>
+
+  <body>
+    <header>
+      
+      📖 مشروع صدقة جارية ( القرآن الكريم ) على روح م/ بدير محفوظ حسين
+    </header>
+
+    <div class="top-controls">
+      <button onclick="toggleMode()">🌙</button>
+
+      <select id="reciter">
+        <option value="ar.alafasy">محمد بدير</option>
+        <option value="ar.husary">الحصري</option>
+      </select>
+    </div>
+
+    <div class="search">
+      <input type="text" id="search" placeholder="ابحث عن سورة..." />
+    </div>
+
+    <div id="list" class="surah-list"></div>
+
+    <div id="viewer" class="viewer">
+      <div class="back" onclick="back()">⬅ رجوع</div>
+      <h2 id="title"></h2>
+      <div id="content"></div>
+      <audio id="audio" controls></audio>
+    </div>
+
+    <script>
+      let surahs = [];
+      let currentAyahs = [];
+
+      // Load surahs
+      fetch("https://api.alquran.cloud/v1/surah")
+        .then((res) => res.json())
+        .then((data) => {
+          surahs = data.data;
+          render(surahs);
+        });
+
+      // Render list
+      function render(data) {
+        let list = document.getElementById("list");
+        list.innerHTML = "";
+
+        data.forEach((s) => {
+          let div = document.createElement("div");
+          div.className = "surah";
+          div.innerText = s.number + " - " + s.name;
+          div.onclick = () => openSurah(s.number, s.name);
+          list.appendChild(div);
+        });
+      }
+
+      // Open surah
+      function openSurah(num, name) {
+        localStorage.setItem("lastSurah", num);
+
+        document.getElementById("list").style.display = "none";
+        document.getElementById("viewer").style.display = "block";
+        document.getElementById("title").innerText = name;
+
+        fetch(`https://api.alquran.cloud/v1/surah/${num}`)
+          .then((res) => res.json())
+          .then((data) => {
+            currentAyahs = data.data.ayahs;
+
+            let content = document.getElementById("content");
+            content.innerHTML = "";
+
+            currentAyahs.forEach((a, i) => {
+              let div = document.createElement("div");
+              div.className = "ayah";
+              div.innerText = a.text + " (" + a.numberInSurah + ")";
+              div.onclick = () => playAyah(i, num);
+              content.appendChild(div);
+            });
+          });
+      }
+
+      // Play ayah
+      function playAyah(index, surahNum) {
+        let reciter = document.getElementById("reciter").value;
+        let ayahNum = currentAyahs[index].number;
+
+        let audio = document.getElementById("audio");
+
+        audio.src = `https://cdn.islamic.network/quran/audio/128/${reciter}/${ayahNum}.mp3`;
+
+        audio.play();
+
+        // highlight
+        document
+          .querySelectorAll(".ayah")
+          .forEach((a) => a.classList.remove("active"));
+        document.querySelectorAll(".ayah")[index].classList.add("active");
+      }
+
+      // Back
+      function back() {
+        document.getElementById("viewer").style.display = "none";
+        document.getElementById("list").style.display = "grid";
+      }
+
+      // Search
+      document.getElementById("search").addEventListener("input", function () {
+        let val = this.value;
+        let filtered = surahs.filter((s) => s.name.includes(val));
+        render(filtered);
+      });
+
+      // Mode
+      function toggleMode() {
+        document.body.classList.toggle("light");
+      }
+
+      // Last read
+      window.onload = function () {
+        let last = localStorage.getItem("lastSurah");
+        if (last) {
+          openSurah(last, "آخر قراءة");
+        }
+      };
+    </script>
+  </body>
+</html>
